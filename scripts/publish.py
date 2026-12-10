@@ -46,8 +46,10 @@ def command(args: list[str], *, cwd: Path | None = None,
     process_env.pop("AUR_SSH_PRIVATE_KEY", None)
     process_env["GIT_TERMINAL_PROMPT"] = "0"
     if args[0] == "git":
-        process_env.update(GIT_AUTHOR_NAME=BOT_NAME, GIT_AUTHOR_EMAIL=BOT_EMAIL,
-                           GIT_COMMITTER_NAME=BOT_NAME, GIT_COMMITTER_EMAIL=BOT_EMAIL)
+        process_env.setdefault("GIT_AUTHOR_NAME", BOT_NAME)
+        process_env.setdefault("GIT_AUTHOR_EMAIL", BOT_EMAIL)
+        process_env.setdefault("GIT_COMMITTER_NAME", BOT_NAME)
+        process_env.setdefault("GIT_COMMITTER_EMAIL", BOT_EMAIL)
     try:
         result = subprocess.run(args, cwd=cwd, env=process_env, text=True,
                                 capture_output=True, check=False)
@@ -142,7 +144,14 @@ def prepare_ssh(directory: Path, private_key: str) -> dict[str, str]:
            "-o", "KbdInteractiveAuthentication=no", "-o", "StrictHostKeyChecking=yes",
            "-o", f"UserKnownHostsFile={known_hosts}",
            "-o", "GlobalKnownHostsFile=/dev/null", "-o", "ConnectTimeout=15"]
-    return {**os.environ, "GIT_SSH_COMMAND": shlex.join(ssh)}
+    return {
+        **os.environ,
+        "GIT_SSH_COMMAND": shlex.join(ssh),
+        "GIT_AUTHOR_NAME": "huochenghai",
+        "GIT_AUTHOR_EMAIL": "huochenghai@gmail.com",
+        "GIT_COMMITTER_NAME": "huochenghai",
+        "GIT_COMMITTER_EMAIL": "huochenghai@gmail.com",
+    }
 
 
 def git_commit(directory: Path, paths: list[str], message: str,
