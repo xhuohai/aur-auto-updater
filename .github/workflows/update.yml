@@ -81,12 +81,13 @@ jobs:
           install -d -m 755 -o builder -g builder \
             "$RUNNER_TEMP/artifact-root" "$RUNNER_TEMP/build-temp"
           chmod a+r "$RUNNER_TEMP/check.json"
-          su builder -s /bin/bash -c '
-            export TMPDIR="$5"
-            cd "$1"
-            python "$1/scripts/update.py" build "$2" --check "$3" --output "$4"
-          ' -- build "$GITHUB_WORKSPACE" "$PACKAGE" "$RUNNER_TEMP/check.json" \
-            "$RUNNER_TEMP/artifact-root" "$RUNNER_TEMP/build-temp"
+          su builder -s /bin/bash -- -s -- "$GITHUB_WORKSPACE" "$PACKAGE" \
+            "$RUNNER_TEMP/check.json" "$RUNNER_TEMP/artifact-root" \
+            "$RUNNER_TEMP/build-temp" <<'BUILD'
+          export TMPDIR="$5"
+          cd "$1"
+          python "$1/scripts/update.py" build "$2" --check "$3" --output "$4"
+          BUILD
       - uses: actions/upload-artifact@v4
         if: success() && steps.check.outputs.build == 'true'
         with:
