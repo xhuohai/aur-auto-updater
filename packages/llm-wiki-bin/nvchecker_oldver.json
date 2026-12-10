@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "data": {
+    "llm-wiki-bin": {
+      "version": "0.6.13",
+      "gitref": "refs/tags/v0.6.13",
+      "url": "https://github.com/nashsu/llm_wiki/releases/tag/v0.6.13",
+      "creation_time": "2026-10-22T01:21:07Z"
+    }
+  }
+}

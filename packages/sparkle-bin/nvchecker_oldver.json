@@ -1,0 +1,11 @@
+{
+  "version": 2,
+  "data": {
+    "sparkle-bin": {
+      "version": "1.26.11",
+      "gitref": "refs/tags/1.26.11",
+      "url": "https://github.com/xishang0128/sparkle/releases/tag/1.26.11",
+      "creation_time": "2026-11-30T16:56:48Z"
+    }
+  }
+}

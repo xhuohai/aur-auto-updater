@@ -1,0 +1,152 @@
+name: Update AUR packages
+
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      package:
+        description: Package base to check, or all
+        type: string
+        default: all
+        required: true
+      force:
+        description: Verify and build even when the version has not changed
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aur-update
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        name: Discover packages
+        env:
+          PACKAGE: ${{ inputs.package || 'all' }}
+        run: |
+          matrix=$(python scripts/update.py plan --package "$PACKAGE")
+          printf 'matrix=%s\n' "$matrix" >> "$GITHUB_OUTPUT"
+
+  update:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    container: archlinux:base-devel
+    steps:
+      - name: Install Arch build tools
+        run: pacman -Syu --noconfirm --needed nvchecker pacman-contrib sudo git
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: check
+        name: Check upstream version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKAGE: ${{ matrix.package }}
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+        run: |
+          args=()
+          if [[ "$FORCE" == true ]]; then
+            args+=(--force)
+          fi
+          python scripts/update.py check "$PACKAGE" \
+            --output "$RUNNER_TEMP/check.json" "${args[@]}"
+      - name: Build and verify as an unprivileged user
+        if: steps.check.outputs.build == 'true'
+        env:
+          PACKAGE: ${{ matrix.package }}
+        run: |
+          useradd --create-home builder
+          printf 'builder ALL=(ALL) NOPASSWD: /usr/bin/pacman\n' > /etc/sudoers.d/builder
+          chmod 440 /etc/sudoers.d/builder
+          install -d -m 755 -o builder -g builder \
+            "$RUNNER_TEMP/artifact-root" "$RUNNER_TEMP/build-temp"
+          chmod a+r "$RUNNER_TEMP/check.json"
+          su builder -s /bin/bash -c '
+            export TMPDIR="$5"
+            cd "$1"
+            python "$1/scripts/update.py" build "$2" --check "$3" --output "$4"
+          ' -- build "$GITHUB_WORKSPACE" "$PACKAGE" "$RUNNER_TEMP/check.json" \
+            "$RUNNER_TEMP/artifact-root" "$RUNNER_TEMP/build-temp"
+      - uses: actions/upload-artifact@v4
+        if: success() && steps.check.outputs.build == 'true'
+        with:
+          name: package-${{ matrix.package }}
+          path: ${{ runner.temp }}/artifact-root/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  finalize:
+    needs: [plan, update]
+    if: ${{ always() && needs.plan.result == 'success' && needs.update.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    env:
+      PUBLISH_ENABLED: ${{ vars.AUR_PUBLISH_ENABLED == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event_name != 'pull_request' && 'true' || 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          persist-credentials: ${{ env.PUBLISH_ENABLED == 'true' }}
+      - id: artifacts
+        name: Find successful build artifacts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: context.runId,
+              per_page: 100
+            });
+            const packages = artifacts.filter(artifact =>
+              artifact.name.startsWith('package-') && !artifact.expired
+            );
+            core.setOutput('count', packages.length);
+            if (packages.length === 0) {
+              core.info('No successful package artifacts. Nothing to download or publish.');
+            }
+      - uses: actions/download-artifact@v4
+        if: steps.artifacts.outputs.count != '0'
+        with:
+          pattern: package-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/results
+      - name: Preview or publish verified packages
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ env.PUBLISH_ENABLED == 'true' && secrets.AUR_SSH_PRIVATE_KEY || '' }}
+        run: |
+          args=()
+          if [[ "$PUBLISH_ENABLED" == true ]]; then
+            args+=(--publish)
+          fi
+          python scripts/publish.py "$RUNNER_TEMP/results" "${args[@]}"
+      - name: Summarize matrix result
+        if: always()
+        env:
+          MATRIX_RESULT: ${{ needs.update.result }}
+        run: |
+          printf '\nPackage matrix result: %s. Only successful build artifacts are eligible for publication.\n' \
+            "$MATRIX_RESULT" >> "$GITHUB_STEP_SUMMARY"

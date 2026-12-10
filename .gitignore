@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+.audit/
+packages/*/nvchecker_newver.json
+packages/*/nvchecker_keyfile.*
+packages/*/src/
+packages/*/pkg/
+packages/*/*.pkg.tar.*
