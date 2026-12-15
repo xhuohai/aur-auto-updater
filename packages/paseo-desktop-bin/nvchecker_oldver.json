@@ -2,10 +2,10 @@
   "version": 2,
   "data": {
     "paseo-desktop-bin": {
-      "version": "0.21.3",
-      "gitref": "refs/tags/v0.21.3",
-      "url": "https://github.com/getpaseo/paseo/releases/tag/v0.21.3",
-      "creation_time": "2026-12-13T14:47:40Z"
+      "version": "0.21.4",
+      "gitref": "refs/tags/v0.21.4",
+      "url": "https://github.com/getpaseo/paseo/releases/tag/v0.21.4",
+      "creation_time": "2026-12-15T01:03:25Z"
     }
   }
 }
