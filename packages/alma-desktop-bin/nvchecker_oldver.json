@@ -2,10 +2,10 @@
   "version": 2,
   "data": {
     "alma-desktop-bin": {
-      "version": "0.4.2975",
-      "gitref": "refs/tags/v0.4.2975",
-      "url": "https://github.com/yetone/alma-releases/releases/tag/v0.4.2975",
-      "creation_time": "2026-12-22T18:11:59Z"
+      "version": "0.4.2984",
+      "gitref": "refs/tags/v0.4.2984",
+      "url": "https://github.com/yetone/alma-releases/releases/tag/v0.4.2984",
+      "creation_time": "2026-12-22T23:50:33Z"
     }
   }
 }
