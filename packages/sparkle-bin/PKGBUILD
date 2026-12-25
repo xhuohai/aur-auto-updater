@@ -7,7 +7,7 @@ arch=("x86_64" "aarch64")
 url="https://github.com/xishang0128/sparkle"
 makedepends=("binutils" "tar")
 depends=("libxrandr" "libxcb" "mesa" "libxdamage" "libcups"
-"dbus" "alsa-lib" "pango" "glibc" "gtk3" "nspr" "gcc-libs"
+"dbus" "alsa-lib" "pango" "glibc" "gtk3" "nspr" "libgcc"
 "cairo" "at-spi2-core" "expat" "libxkbcommon" "glib2" "libxcomposite"
 "libxext" "libx11" "nss" "systemd-libs" "libxfixes")
 provides=("sparkle=${pkgver}")
